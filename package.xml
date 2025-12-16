@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>motor_can_hw</name>
+  <version>0.1.0</version>
+  <description>ROS 2 Control + CAN multi-protocol motor hardware template.</description>
+  <maintainer email="you@example.com">you</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>hardware_interface</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+    <hardware_interface plugin="plugin.xml"/>
+  </export>
+</package>

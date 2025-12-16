@@ -1,0 +1,11 @@
+hardware:
+  can_interface: can0
+  motors:
+    - name: joint1
+      can_id: 0x01
+      type: TMotor
+      reduction: 9.0
+    - name: joint2
+      can_id: 0x02
+      type: Maxon
+      reduction: 100.0

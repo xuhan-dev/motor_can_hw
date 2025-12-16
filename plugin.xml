@@ -1,0 +1,6 @@
+<library path="libmotor_can_hw">
+  <class
+    name="motor_can_hw/MotorHardware"
+    type="motor_can_hw::MotorHardware"
+    base_class_type="hardware_interface::SystemInterface"/>
+</library>
