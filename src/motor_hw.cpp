@@ -5,6 +5,7 @@
 #include <hardware_interface/handle.hpp>
 #include <rclcpp/logging.hpp>
 
+#include <chrono>
 #include <cstdlib>
 #include <stdexcept>
 
@@ -142,6 +143,19 @@ hardware_interface::return_type MotorHardware::write(const rclcpp::Time&, const 
   if (!manager_) {
     return hardware_interface::return_type::ERROR;
   }
+  
+  // 调试：打印命令值（每秒一次）
+  static auto last_log = std::chrono::steady_clock::now();
+  auto now = std::chrono::steady_clock::now();
+  if (std::chrono::duration_cast<std::chrono::seconds>(now - last_log).count() >= 1) {
+    for (const auto& m : manager_->motors()) {
+      RCLCPP_INFO(logger_, "[%s] cmd: pos=%.3f vel=%.3f eff=%.3f | state: pos=%.3f vel=%.3f eff=%.3f",
+                  m.name.c_str(), m.cmd_position, m.cmd_velocity, m.cmd_effort,
+                  m.position, m.velocity, m.effort);
+    }
+    last_log = now;
+  }
+  
   manager_->write();  // 发送所有电机命令
   return hardware_interface::return_type::OK;
 }

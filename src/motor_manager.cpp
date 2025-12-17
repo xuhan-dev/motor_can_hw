@@ -6,6 +6,8 @@
 #include "motor_can_hw/protocol/hollysys_protocol.hpp"
 #include "motor_can_hw/protocol/ti5cra_protocol.hpp"
 
+#include <rclcpp/rclcpp.hpp>
+#include <chrono>
 #include <stdexcept>
 
 namespace motor_can_hw {
@@ -81,13 +83,39 @@ void MotorManager::configure(const std::vector<MotorConfig>& configs) {
  * @brief 根据 CAN ID 查找电机
  * @param can_id CAN 帧 ID
  * @return 电机实例指针，如果未找到返回 nullptr
+ * 
+ * 注意：对于某些协议（如 CANopen），响应帧的 ID 与配置的 can_id 不同。
+ * 例如 Hollysys 使用 canopen_id，发送是 0x600+ID，接收是 0x580+ID。
  */
 MotorInstance* MotorManager::findMotorById(uint32_t can_id) {
   for (auto& m : motors_) {
+    // 直接匹配
     if (m.can_id == can_id) {
       return &m;
     }
+    
+    // CANopen 特殊处理：接收 ID = 0x580 + node_id
+    if (can_id >= 0x580 && can_id < 0x600) {
+      uint8_t node_id = can_id - 0x580;
+      if (m.can_id == node_id) {
+        return &m;
+      }
+    }
   }
+  
+  // 调试：找不到电机时打印
+  static auto last_warn = std::chrono::steady_clock::now();
+  auto now = std::chrono::steady_clock::now();
+  if (std::chrono::duration_cast<std::chrono::seconds>(now - last_warn).count() >= 2) {
+    RCLCPP_WARN(rclcpp::get_logger("motor_manager"), 
+      "No motor found for CAN ID 0x%03X. Registered motors:", can_id);
+    for (const auto& m : motors_) {
+      RCLCPP_WARN(rclcpp::get_logger("motor_manager"), 
+        "  - %s: can_id=0x%03X", m.name.c_str(), m.can_id);
+    }
+    last_warn = now;
+  }
+  
   return nullptr;
 }
 
@@ -136,6 +164,18 @@ void MotorManager::read() {
       m->position = p5->position();
       m->velocity = p5->velocity();
       m->effort = p5->effort();
+      
+      // Ti5CRA 调试日志
+      static auto last_log = std::chrono::steady_clock::now();
+      auto now = std::chrono::steady_clock::now();
+      if (std::chrono::duration_cast<std::chrono::seconds>(now - last_log).count() >= 1) {
+        RCLCPP_INFO(rclcpp::get_logger("motor_manager"), 
+          "[Ti5CRA] %s: pos=%.3f vel=%.3f (raw: 0x%02X%02X%02X%02X%02X%02X%02X%02X)",
+          m->name.c_str(), m->position, m->velocity,
+          f.data[0], f.data[1], f.data[2], f.data[3], 
+          f.data[4], f.data[5], f.data[6], f.data[7]);
+        last_log = now;
+      }
     }
   }
 }
@@ -144,16 +184,17 @@ void MotorManager::read() {
  * @brief 向所有电机发送控制命令
  * 
  * 遍历所有电机，调用协议的 makeCommand() 方法生成 CAN 帧。
- * 将电机的 CAN ID 设置到帧中并发送到总线。
+ * 注意：不覆盖协议设置的 CAN ID，因为某些协议（如 CANopen）
+ * 发送和接收使用不同的 ID。
  */
 void MotorManager::write() {
   for (auto& m : motors_) {
     if (!m.protocol) {
       continue;
     }
-    // 生成控制命令帧
+    // 生成控制命令帧（协议已设置正确的 CAN ID）
     auto f = m.protocol->makeCommand(m.cmd_position, m.cmd_velocity, m.cmd_effort);
-    f.id = m.can_id;  // 设置 CAN ID
+    // 注意：不要覆盖 f.id，协议已经设置了正确的值
     (void)can_->send(f);  // 发送到总线
   }
 }

@@ -1,0 +1,22 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+    
+    # 硬件组件
+    motor_can_hw_test:
+      type: motor_can_hw/MotorHardware
+    
+    # 控制器列表
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+      
+    forward_position_controller:
+      type: forward_command_controller/ForwardCommandController
+
+# 前向位置控制器配置
+forward_position_controller:
+  ros__parameters:
+    joints:
+      - lift_joint
+      - pitch_joint
+    interface_name: position
