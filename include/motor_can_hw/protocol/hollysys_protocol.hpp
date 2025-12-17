@@ -122,10 +122,10 @@ private:
    * @param cmd SDO 命令码（SDO_W1/SDO_W2/SDO_W4）
    * @param index 对象字典索引
    * @param sub_index 子索引
-   * @param data 要写入的数据值
+   * @param data 要写入的数据值（有符号整数，自动转换为字节流）
    * @return SDO 写命令帧（COB-ID = 0x600 + node_id）
    */
-  CanFrame sdoWrite(uint8_t cmd, uint16_t index, uint8_t sub_index, uint32_t data);
+  CanFrame sdoWrite(uint8_t cmd, uint16_t index, uint8_t sub_index, int32_t data);
 
   /**
    * @brief 生成 SDO 读命令帧

@@ -6,7 +6,7 @@
 namespace motor_can_hw {
 
 HollysysProtocol::HollysysProtocol(uint8_t canopen_id, const EncoderConfig& config) 
-  : canopen_id_(canopen_id) {
+    : canopen_id_(canopen_id) {
   // 默认配置：LINEAR 模式，10000 脉冲/圈，4cm/圈导程
   if (config.resolution == 1) {
     encoder_config_.type = EncoderConfig::Type::LINEAR;
@@ -25,15 +25,19 @@ void HollysysProtocol::parse(const CanFrame& frame) {
   }
 
   const uint8_t cmd = frame.data[0];
-  const uint16_t index = frame.data[1] | (static_cast<uint16_t>(frame.data[2]) << 8);
+  const uint16_t index = 
+      frame.data[1] | (static_cast<uint16_t>(frame.data[2]) << 8);
   
   // SDO 读响应：0x43 (4字节) 或 0x4B (2字节)
   if (cmd == 0x43 || cmd == 0x4B) {
     int32_t value = 0;
+    
     if (cmd == 0x43) {
       // 4 字节数据
-      value = frame.data[4] | (static_cast<int32_t>(frame.data[5]) << 8) |
-              (static_cast<int32_t>(frame.data[6]) << 16) | (static_cast<int32_t>(frame.data[7]) << 24);
+      value = frame.data[4] | 
+              (static_cast<int32_t>(frame.data[5]) << 8) |
+              (static_cast<int32_t>(frame.data[6]) << 16) | 
+              (static_cast<int32_t>(frame.data[7]) << 24);
     } else {
       // 2 字节数据
       value = frame.data[4] | (static_cast<int32_t>(frame.data[5]) << 8);
@@ -41,12 +45,13 @@ void HollysysProtocol::parse(const CanFrame& frame) {
 
     switch (index) {
       case POSITION_ACTUAL_VALUE:
-        // 使用编码器配置进行转换
         position_ = encoder_config_.toPhysical(value);
         break;
+        
       case VELOCITY_ACTUAL_VALUE:
-        velocity_ = static_cast<double>(value) * 0.1;  // 单位：0.1 rpm -> rpm
+        velocity_ = static_cast<double>(value) * 0.1;  // 0.1 rpm -> rpm
         break;
+        
       default:
         break;
     }
@@ -59,10 +64,10 @@ CanFrame HollysysProtocol::makeCommand(double position, double velocity, double 
   const int32_t target_pos = encoder_config_.toEncoder(position);
   
   // 设置目标位置 (0x607A)
-  return sdoWrite(SDO_W4, TARGET_POSITION, 0x00, static_cast<uint32_t>(target_pos));
+  return sdoWrite(SDO_W4, TARGET_POSITION, 0x00, target_pos);
 }
 
-CanFrame HollysysProtocol::sdoWrite(uint8_t cmd, uint16_t index, uint8_t sub_index, uint32_t data) {
+CanFrame HollysysProtocol::sdoWrite(uint8_t cmd, uint16_t index, uint8_t sub_index, int32_t data) {
   CanFrame f;
   f.id = 0x600 + canopen_id_;
   f.data[0] = cmd;

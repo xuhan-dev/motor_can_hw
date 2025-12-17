@@ -11,20 +11,24 @@
 
 namespace motor_can_hw {
 
+namespace {
+
 /**
  * @brief 解析无符号整数字符串
- * @param s 字符串，支持十进制和 0x 开头的十六进制
+ * @param str 字符串，支持十进制和 0x 开头的十六进制
  * @return 解析后的整数
  * @throw std::runtime_error 如果字符串格式无效
  */
-static uint32_t parse_u32(const std::string& s) {
+uint32_t parseUnsigned(const std::string& str) {
   char* end = nullptr;
-  const unsigned long v = std::strtoul(s.c_str(), &end, 0);  // base=0 自动检测进制
-  if (end == s.c_str() || *end != '\0') {
-    throw std::runtime_error("invalid integer: " + s);
+  const unsigned long value = std::strtoul(str.c_str(), &end, 0);  // base=0 自动检测进制
+  if (end == str.c_str() || *end != '\0') {
+    throw std::runtime_error("Invalid integer format: " + str);
   }
-  return static_cast<uint32_t>(v);
+  return static_cast<uint32_t>(value);
 }
+
+}  // anonymous namespace
 
 /**
  * @brief 初始化硬件接口
@@ -64,7 +68,7 @@ hardware_interface::CallbackReturn MotorHardware::on_init(const hardware_interfa
       auto it_type = joint.parameters.find("type");
       auto it_red = joint.parameters.find("reduction");
 
-      cfg.can_id = (it_id == joint.parameters.end()) ? 0 : parse_u32(it_id->second);
+      cfg.can_id = (it_id == joint.parameters.end()) ? 0 : parseUnsigned(it_id->second);
       cfg.type = (it_type == joint.parameters.end()) ? "TMotor" : it_type->second;
       cfg.reduction = (it_red == joint.parameters.end()) ? 1.0 : std::stod(it_red->second);
       

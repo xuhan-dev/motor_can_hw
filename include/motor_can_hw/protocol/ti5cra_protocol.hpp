@@ -81,6 +81,16 @@ public:
   CanFrame makeStopCommand();
 
 private:
+  /**
+   * @brief 创建 Ti5CRA 标准帧（通用组帧方法）
+   * @param func_code 功能码
+   * @param data 数据部分（4字节，默认为0）
+   * @return CAN 帧，格式：[帧头][功能码][数据4字节][保留][帧尾]
+   * 
+   * 该方法封装了 Ti5CRA 协议的通用帧结构，避免重复代码。
+   */
+  CanFrame makeFrame(uint8_t func_code, int32_t data = 0) const;
+  
   uint8_t can_id_;        ///< 电机 CAN ID
   double position_{0.0};  ///< 当前位置（单位：度）
   double velocity_{0.0};  ///< 当前速度（单位：RPM）

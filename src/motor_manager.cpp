@@ -1,21 +1,25 @@
 #include "motor_can_hw/motor_manager.hpp"
 
 #include "motor_can_hw/protocol/elmo_protocol.hpp"
-#include "motor_can_hw/protocol/maxon_protocol.hpp"
-#include "motor_can_hw/protocol/tmotor_protocol.hpp"
 #include "motor_can_hw/protocol/hollysys_protocol.hpp"
+#include "motor_can_hw/protocol/maxon_protocol.hpp"
 #include "motor_can_hw/protocol/ti5cra_protocol.hpp"
+#include "motor_can_hw/protocol/tmotor_protocol.hpp"
 
 #include <rclcpp/rclcpp.hpp>
+
 #include <chrono>
 #include <stdexcept>
 
 namespace motor_can_hw {
 
+namespace {
+
 /**
  * @brief 协议工厂函数
  * 
  * 根据配置中的协议类型字符串创建对应的协议实例。
+ * 
  * 支持的协议类型：
  * - TMotor/tmotor
  * - Maxon/maxon
@@ -23,37 +27,43 @@ namespace motor_can_hw {
  * - Hollysys/hollysys：使用 CANopen 节点 ID（cfg.can_id & 0x7F）
  * - Ti5cra/ti5cra/Ti5CRA：使用完整 CAN ID（cfg.can_id & 0xFF）
  * 
- * @param cfg 电机配置，包含协议类型和 CAN ID
+ * @param config 电机配置，包含协议类型和 CAN ID
  * @return 协议实例指针
  * @throw std::runtime_error 如果协议类型未知
  */
-static std::unique_ptr<MotorProtocol> makeProtocolByType(const MotorConfig& cfg) {
-  const std::string& type = cfg.type;
+std::unique_ptr<MotorProtocol> createProtocol(const MotorConfig& config) {
+  const std::string& type = config.type;
+  
   if (type == "TMotor" || type == "tmotor") {
     return std::make_unique<TMotorProtocol>();
   }
+  
   if (type == "Maxon" || type == "maxon") {
     return std::make_unique<MaxonProtocol>();
   }
+  
   if (type == "Elmo" || type == "elmo") {
     return std::make_unique<ElmoProtocol>();
   }
+  
   if (type == "Hollysys" || type == "hollysys") {
-    auto protocol = std::make_unique<HollysysProtocol>(
-      cfg.can_id & 0x7F,  // 提取 CANopen 节点 ID (1-127)
-      cfg.use_custom_encoder ? cfg.encoder_config : EncoderConfig{}
-    );
-    return protocol;
+    const uint8_t canopen_id = config.can_id & 0x7F;  // CANopen 节点 ID (1-127)
+    const EncoderConfig& encoder_config = 
+        config.use_custom_encoder ? config.encoder_config : EncoderConfig{};
+    return std::make_unique<HollysysProtocol>(canopen_id, encoder_config);
   }
+  
   if (type == "Ti5cra" || type == "ti5cra" || type == "Ti5CRA") {
-    auto protocol = std::make_unique<Ti5craProtocol>(
-      cfg.can_id & 0xFF,  // 完整 CAN ID
-      cfg.use_custom_encoder ? cfg.encoder_config : EncoderConfig{}
-    );
-    return protocol;
+    const uint8_t can_id = config.can_id & 0xFF;  // 完整 CAN ID
+    const EncoderConfig& encoder_config = 
+        config.use_custom_encoder ? config.encoder_config : EncoderConfig{};
+    return std::make_unique<Ti5craProtocol>(can_id, encoder_config);
   }
+  
   throw std::runtime_error("Unknown motor protocol type: " + type);
 }
+
+}  // anonymous namespace
 
 /**
  * @brief 构造电机管理器
@@ -82,7 +92,7 @@ void MotorManager::configure(const std::vector<MotorConfig>& configs) {
     m.name = cfg.name;
     m.can_id = cfg.can_id;
     m.reduction = cfg.reduction;
-    m.protocol = makeProtocolByType(cfg);  // 创建协议实例
+    m.protocol = createProtocol(cfg);  // 创建协议实例
     motors_.push_back(std::move(m));
   }
 }
