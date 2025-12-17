@@ -5,11 +5,18 @@
 
 namespace motor_can_hw {
 
-// Ti5CRA 编码器分辨率常量
-static constexpr int32_t POSITION_ENCODER_RESOLUTION = 262144;  // 2^18
-static constexpr float DEGREES_PER_CIRCLE = 360.0f;
-
-Ti5craProtocol::Ti5craProtocol(uint8_t can_id) : can_id_(can_id) {}
+Ti5craProtocol::Ti5craProtocol(uint8_t can_id, const EncoderConfig& config) 
+  : can_id_(can_id) {
+  // 默认配置：ANGULAR 模式，262144 分辨率（2^18），360°/圈
+  if (config.resolution == 1) {
+    encoder_config_.type = EncoderConfig::Type::ANGULAR;
+    encoder_config_.resolution = 262144;
+    encoder_config_.units_per_revolution = 360.0;
+    encoder_config_.scale = 1.0;
+  } else {
+    encoder_config_ = config;
+  }
+}
 
 void Ti5craProtocol::parse(const CanFrame& frame) {
   // Ti5CRA 协议：帧头 0xAA，帧尾 0x55
@@ -24,7 +31,7 @@ void Ti5craProtocol::parse(const CanFrame& frame) {
       // 位置反馈：data[2..5] = 32位编码器值
       int32_t encoder = 0;
       std::memcpy(&encoder, &frame.data[2], sizeof(int32_t));
-      position_ = encoderToDeg(encoder);
+      position_ = encoder_config_.toPhysical(encoder);
       break;
     }
     case GET_VELOCITY: {
@@ -47,8 +54,8 @@ CanFrame Ti5craProtocol::makeCommand(double position, double velocity, double ef
   f.data[0] = FRAME_HEAD;
   f.data[1] = SET_POSITION_AND_VELOCITY;
   
-  // 位置：度 -> 编码器值
-  const int32_t target_pos = degToEncoder(position);
+  // 位置：物理量 -> 编码器值
+  const int32_t target_pos = encoder_config_.toEncoder(position);
   std::memcpy(&f.data[2], &target_pos, sizeof(int32_t));
   
   // 速度：RPM -> 0.1 RPM (Ti5CRA 速度单位)
@@ -86,16 +93,6 @@ CanFrame Ti5craProtocol::makeStopCommand() {
   f.data[6] = 0;
   f.data[7] = FRAME_TAIL;
   return f;
-}
-
-int32_t Ti5craProtocol::degToEncoder(double deg) const {
-  // 角度 -> 编码器值
-  return static_cast<int32_t>(deg / DEGREES_PER_CIRCLE * POSITION_ENCODER_RESOLUTION);
-}
-
-double Ti5craProtocol::encoderToDeg(int32_t enc) const {
-  // 编码器值 -> 角度
-  return static_cast<double>(enc) * DEGREES_PER_CIRCLE / POSITION_ENCODER_RESOLUTION;
 }
 
 uint8_t Ti5craProtocol::calculateChecksum(const uint8_t* data, size_t len) const {

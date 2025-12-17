@@ -28,8 +28,9 @@ public:
   /**
    * @brief 构造函数
    * @param canopen_id CANopen 节点 ID（1-127），用于生成 SDO 通信的 COB-ID
+   * @param config 编码器配置参数（默认：LINEAR, 10000脉冲/圈, 4cm/圈）
    */
-  explicit HollysysProtocol(uint8_t canopen_id);
+  explicit HollysysProtocol(uint8_t canopen_id, const EncoderConfig& config = EncoderConfig{});
 
   /**
    * @brief 解析 SDO 响应帧，更新电机状态

@@ -16,6 +16,10 @@ struct MotorConfig {
   uint32_t can_id{0};      // CAN ID
   std::string type;        // 协议类型（TMotor/Maxon/Elmo/Hollysys/Ti5cra）
   double reduction{1.0};   // 减速比
+  
+  // 编码器配置参数（可选，使用协议默认值如果未指定）
+  bool use_custom_encoder{false};         // 是否使用自定义编码器配置
+  EncoderConfig encoder_config;           // 编码器配置
 };
 
 // 电机实例（运行时状态）

@@ -45,6 +45,7 @@ cd ~/ros2_ws/src/motor_can_hw
 
 #### 配置 URDF
 
+**基础配置**（使用协议默认值）：
 ```xml
 <ros2_control name="motor_system" type="system">
   <hardware>
@@ -61,6 +62,27 @@ cd ~/ros2_ws/src/motor_can_hw
   </joint>
 </ros2_control>
 ```
+
+**自定义编码器配置**（适用于特殊导程/分辨率）：
+```xml
+<joint name="joint1">
+  <command_interface name="position"/>
+  <state_interface name="position"/>
+  <param name="can_id">0x01</param>
+  <param name="type">Hollysys</param>
+  <param name="reduction">1.0</param>
+  
+  <!-- 编码器配置（可选，不配置则使用协议默认值） -->
+  <param name="encoder_type">linear</param>         <!-- angular 或 linear -->
+  <param name="encoder_resolution">10000</param>    <!-- 脉冲/圈 -->
+  <param name="encoder_units_per_rev">5.0</param>   <!-- 5cm/圈导程（示例：修改默认的 4cm） -->
+  <param name="encoder_scale">1.0</param>
+</joint>
+```
+
+**默认编码器参数：**
+- **Hollysys**: 10000 脉冲/圈, 4cm/圈导程（基于 motor_lift_sdk 实际硬件）
+- **Ti5CRA**: 262144 分辨率, 360°/圈（基于 motor_pitch_sdk 实际硬件）
 
 #### 启动 CAN
 

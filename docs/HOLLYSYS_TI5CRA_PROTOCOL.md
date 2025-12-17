@@ -11,17 +11,38 @@
 | 编码器分辨率 | 10000/圈 | 262144/圈 (2^18) |
 | 特殊功能 | 回零、状态机 | 超速保护、零点标定 |
 
+**编码器参数说明：**
+- **Hollysys**: 10000 线增量式编码器 + 4cm 导程滚珠丝杠（基于 motor_lift_sdk 实际硬件）
+- **Ti5CRA**: 18位绝对值编码器（262144 分辨率，基于 motor_pitch_sdk 实际硬件）
+
 ---
 
 ## Hollysys 协议
 
 ### URDF 配置
 
+#### 基础配置（使用默认值）
 ```xml
 <joint name="lift_joint">
   <param name="can_id">0x01</param>  <!-- CANopen 节点 ID -->
   <param name="type">Hollysys</param>
   <param name="reduction">1.0</param>
+  <!-- 默认编码器配置: LINEAR, 10000脉冲/圈, 4cm/圈导程 -->
+</joint>
+```
+
+#### 自定义编码器配置
+```xml
+<joint name="lift_joint">
+  <param name="can_id">0x01</param>
+  <param name="type">Hollysys</param>
+  <param name="reduction">1.0</param>
+  
+  <!-- 自定义编码器参数（示例：修改为 5cm/圈导程） -->
+  <param name="encoder_type">linear</param>        <!-- 平移关节 -->
+  <param name="encoder_resolution">10000</param>   <!-- 10000脉冲/圈 -->
+  <param name="encoder_units_per_rev">5.0</param>  <!-- 5cm/圈导程（默认是 4cm） -->
+  <param name="encoder_scale">1.0</param>
 </joint>
 ```
 
@@ -66,8 +87,24 @@ Data: [43][63][00][00][E2][04][00][00]
 
 ### 单位转换
 
+#### 使用编码器配置（推荐）
 ```cpp
+// 配置: resolution=10000, units_per_rev=4.0 (4cm/圈)
+EncoderConfig config;
+config.type = EncoderConfig::Type::LINEAR;
+config.resolution = 10000;
+config.units_per_revolution = 4.0;
+
 // 厘米 → 脉冲
+pulses = config.toEncoder(cm);
+
+// 脉冲 → 厘米
+cm = config.toPhysical(pulses);
+```
+
+#### 手动计算（旧方式）
+```cpp
+// 厘米 → 脉冲（假设 4cm/圈导程）
 pulses = cm * 10000 / 4.0;
 
 // 脉冲 → 厘米
@@ -80,11 +117,28 @@ cm = pulses * 4.0 / 10000;
 
 ### URDF 配置
 
+#### 基础配置（使用默认值）
 ```xml
 <joint name="pitch_joint">
   <param name="can_id">0x02</param>  <!-- CAN ID -->
   <param name="type">Ti5cra</param>
   <param name="reduction">1.0</param>
+  <!-- 默认编码器配置: ANGULAR, 262144分辨率, 360°/圈 -->
+</joint>
+```
+
+#### 自定义编码器配置
+```xml
+<joint name="pitch_joint">
+  <param name="can_id">0x02</param>
+  <param name="type">Ti5cra</param>
+  <param name="reduction">1.0</param>
+  
+  <!-- 自定义编码器参数 -->
+  <param name="encoder_type">angular</param>         <!-- 旋转关节 -->
+  <param name="encoder_resolution">262144</param>    <!-- 2^18分辨率 -->
+  <param name="encoder_units_per_rev">360.0</param>  <!-- 360°/圈 -->
+  <param name="encoder_scale">1.0</param>
 </joint>
 ```
 
@@ -127,6 +181,22 @@ Data: [AA][08][3B][02][00][00][00][55]
 
 ### 单位转换
 
+#### 使用编码器配置（推荐）
+```cpp
+// 配置: resolution=262144, units_per_rev=360.0 (360°/圈)
+EncoderConfig config;
+config.type = EncoderConfig::Type::ANGULAR;
+config.resolution = 262144;
+config.units_per_revolution = 360.0;
+
+// 度 → 编码器值
+encoder = config.toEncoder(deg);
+
+// 编码器值 → 度
+deg = config.toPhysical(encoder);
+```
+
+#### 手动计算（旧方式）
 ```cpp
 // 度 → 编码器值
 encoder = deg / 360.0 * 262144;

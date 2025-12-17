@@ -64,6 +64,7 @@
       <param name="can_id">0x01</param>  <!-- CANopen 节点 ID，协议会自动添加 0x600/0x580 -->
       <param name="type">Hollysys</param>
       <param name="reduction">1.0</param>
+      <!-- 编码器配置：10000脉冲/圈，4cm/圈导程（使用默认值，不需显式配置） -->
     </joint>
     
     <!-- Ti5CRA 俯仰电机 -->
@@ -77,6 +78,11 @@
       <param name="can_id">0x02</param>  <!-- Ti5CRA CAN ID，改为 0x02 避免与 lift_joint 冲突 -->
       <param name="type">Ti5cra</param>
       <param name="reduction">1.0</param>
+      <!-- 编码器配置：262144分辨率，360°/圈（显式配置示例） -->
+      <param name="encoder_type">angular</param>
+      <param name="encoder_resolution">262144</param>
+      <param name="encoder_units_per_rev">360.0</param>
+      <param name="encoder_scale">1.0</param>
     </joint>
     
   </ros2_control>

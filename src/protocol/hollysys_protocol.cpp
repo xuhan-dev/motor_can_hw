@@ -5,7 +5,18 @@
 
 namespace motor_can_hw {
 
-HollysysProtocol::HollysysProtocol(uint8_t canopen_id) : canopen_id_(canopen_id) {}
+HollysysProtocol::HollysysProtocol(uint8_t canopen_id, const EncoderConfig& config) 
+  : canopen_id_(canopen_id) {
+  // 默认配置：LINEAR 模式，10000 脉冲/圈，4cm/圈导程
+  if (config.resolution == 1) {
+    encoder_config_.type = EncoderConfig::Type::LINEAR;
+    encoder_config_.resolution = 10000;
+    encoder_config_.units_per_revolution = 4.0;  // 4cm/圈
+    encoder_config_.scale = 1.0;
+  } else {
+    encoder_config_ = config;
+  }
+}
 
 void HollysysProtocol::parse(const CanFrame& frame) {
   // 解析 SDO 响应 (0x580 + CANopen_ID)
@@ -30,8 +41,8 @@ void HollysysProtocol::parse(const CanFrame& frame) {
 
     switch (index) {
       case POSITION_ACTUAL_VALUE:
-        // 编码器 10000 脉冲 = 1 圈，假设导程为 4cm/圈
-        position_ = static_cast<double>(value) / 10000.0 * 4.0;  // 单位：厘米
+        // 使用编码器配置进行转换
+        position_ = encoder_config_.toPhysical(value);
         break;
       case VELOCITY_ACTUAL_VALUE:
         velocity_ = static_cast<double>(value) * 0.1;  // 单位：0.1 rpm -> rpm
@@ -44,8 +55,8 @@ void HollysysProtocol::parse(const CanFrame& frame) {
 
 CanFrame HollysysProtocol::makeCommand(double position, double velocity, double effort) {
   // 位置模式：发送目标位置
-  // 厘米 -> 脉冲（10000 脉冲/圈，4cm/圈）
-  const int32_t target_pos = static_cast<int32_t>(position / 4.0 * 10000.0);
+  // 使用编码器配置进行转换
+  const int32_t target_pos = encoder_config_.toEncoder(position);
   
   // 设置目标位置 (0x607A)
   return sdoWrite(SDO_W4, TARGET_POSITION, 0x00, static_cast<uint32_t>(target_pos));

@@ -39,10 +39,18 @@ static std::unique_ptr<MotorProtocol> makeProtocolByType(const MotorConfig& cfg)
     return std::make_unique<ElmoProtocol>();
   }
   if (type == "Hollysys" || type == "hollysys") {
-    return std::make_unique<HollysysProtocol>(cfg.can_id & 0x7F);  // 提取 CANopen 节点 ID (1-127)
+    auto protocol = std::make_unique<HollysysProtocol>(
+      cfg.can_id & 0x7F,  // 提取 CANopen 节点 ID (1-127)
+      cfg.use_custom_encoder ? cfg.encoder_config : EncoderConfig{}
+    );
+    return protocol;
   }
   if (type == "Ti5cra" || type == "ti5cra" || type == "Ti5CRA") {
-    return std::make_unique<Ti5craProtocol>(cfg.can_id & 0xFF);    // 完整 CAN ID
+    auto protocol = std::make_unique<Ti5craProtocol>(
+      cfg.can_id & 0xFF,  // 完整 CAN ID
+      cfg.use_custom_encoder ? cfg.encoder_config : EncoderConfig{}
+    );
+    return protocol;
   }
   throw std::runtime_error("Unknown motor protocol type: " + type);
 }

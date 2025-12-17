@@ -67,6 +67,40 @@ hardware_interface::CallbackReturn MotorHardware::on_init(const hardware_interfa
       cfg.can_id = (it_id == joint.parameters.end()) ? 0 : parse_u32(it_id->second);
       cfg.type = (it_type == joint.parameters.end()) ? "TMotor" : it_type->second;
       cfg.reduction = (it_red == joint.parameters.end()) ? 1.0 : std::stod(it_red->second);
+      
+      // 解析编码器配置（可选）
+      auto it_enc_type = joint.parameters.find("encoder_type");
+      auto it_enc_res = joint.parameters.find("encoder_resolution");
+      auto it_enc_units = joint.parameters.find("encoder_units_per_rev");
+      auto it_enc_scale = joint.parameters.find("encoder_scale");
+      
+      if (it_enc_type != joint.parameters.end() && it_enc_res != joint.parameters.end()) {
+        cfg.use_custom_encoder = true;
+        
+        // 编码器类型：angular 或 linear
+        if (it_enc_type->second == "angular" || it_enc_type->second == "ANGULAR") {
+          cfg.encoder_config.type = EncoderConfig::Type::ANGULAR;
+        } else if (it_enc_type->second == "linear" || it_enc_type->second == "LINEAR") {
+          cfg.encoder_config.type = EncoderConfig::Type::LINEAR;
+        } else {
+          RCLCPP_WARN(logger_, "Unknown encoder_type '%s' for joint '%s', using ANGULAR",
+                      it_enc_type->second.c_str(), joint.name.c_str());
+          cfg.encoder_config.type = EncoderConfig::Type::ANGULAR;
+        }
+        
+        cfg.encoder_config.resolution = std::stoi(it_enc_res->second);
+        cfg.encoder_config.units_per_revolution = 
+          (it_enc_units != joint.parameters.end()) ? std::stod(it_enc_units->second) : 360.0;
+        cfg.encoder_config.scale = 
+          (it_enc_scale != joint.parameters.end()) ? std::stod(it_enc_scale->second) : 1.0;
+        
+        RCLCPP_INFO(logger_, "Custom encoder config for '%s': type=%s, res=%d, units_per_rev=%.2f, scale=%.2f",
+                    joint.name.c_str(),
+                    (cfg.encoder_config.type == EncoderConfig::Type::ANGULAR ? "ANGULAR" : "LINEAR"),
+                    cfg.encoder_config.resolution,
+                    cfg.encoder_config.units_per_revolution,
+                    cfg.encoder_config.scale);
+      }
 
       configs.push_back(std::move(cfg));
     }

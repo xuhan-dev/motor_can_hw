@@ -27,8 +27,9 @@ public:
   /**
    * @brief 构造函数
    * @param can_id 电机 CAN ID（通常为 1-127）
+   * @param config 编码器配置参数（默认：ANGULAR, 262144分辨率, 360°/圈）
    */
-  explicit Ti5craProtocol(uint8_t can_id);
+  explicit Ti5craProtocol(uint8_t can_id, const EncoderConfig& config = EncoderConfig{});
 
   /**
    * @brief 解析电机反馈帧，更新状态
@@ -106,24 +107,6 @@ private:
    */
   static constexpr uint8_t FRAME_HEAD = 0xAA; ///< 帧头标识
   static constexpr uint8_t FRAME_TAIL = 0x55; ///< 帧尾标识
-
-  /**
-   * @brief 角度转编码器值
-   * @param deg 角度值（单位：度）
-   * @return 编码器值（18 位，分辨率 262144 线/圈）
-   * 
-   * 转换公式：encoder = (deg / 360.0) * 262144
-   */
-  int32_t degToEncoder(double deg) const;
-
-  /**
-   * @brief 编码器值转角度
-   * @param enc 编码器值（18 位）
-   * @return 角度值（单位：度）
-   * 
-   * 转换公式：deg = (enc / 262144.0) * 360.0
-   */
-  double encoderToDeg(int32_t enc) const;
 
   /**
    * @brief 计算校验和
